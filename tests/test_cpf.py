@@ -55,6 +55,11 @@ def test_formatar_aplica_mascara():
 def test_formatar_cpf_ja_formatado():
     assert formatar('123.456.789-09') == '123.456.789-09'
 
+@pytest.mark.parametrize('cpf', ['123', '123456789012', ''])
+def test_formatar_tamanho_errado_levanta_erro(cpf):
+    with pytest.raises(ValueError, match='11 dígitos'):
+        formatar(cpf)
+
 
 # --- gerar ---
 # Não dá para saber o valor exato (é aleatório), então testamos propriedades.
@@ -71,3 +76,13 @@ def test_gerar_formatado_tem_mascara():
     cpf = gerar(formatado=True)
     assert len(cpf) == 14
     assert cpf[3] == '.' and cpf[7] == '.' and cpf[11] == '-'
+
+def test_gerar_descarta_sequencia_repetida(monkeypatch):
+    # Se o sorteio produzir uma base como 555555555, gerar() precisa descartá-la
+    # e sortear de novo. Como isso quase nunca acontece por acaso, substituímos
+    # random.randint por uma versão "viciada" que devolve números escolhidos:
+    # primeiro nove 5 (base repetida, deve ser descartada), depois 1 a 9.
+    sorteios = iter([5] * 9 + [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    monkeypatch.setattr('docval.cpf.random.randint', lambda a, b: next(sorteios))
+
+    assert gerar() == '12345678909'
