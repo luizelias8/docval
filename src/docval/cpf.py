@@ -47,9 +47,9 @@ def validar(cpf: str) -> bool:
     if len(numeros) != TAMANHO_CPF:
         return False
 
-    # Sequências como 111.111.111-11 passam no cálculo, mas são inválidas
-    if numeros == numeros[0] * TAMANHO_CPF:
-        return False
+    # # Sequências como 111.111.111-11 passam no cálculo, mas são inválidas
+    # if numeros == numeros[0] * TAMANHO_CPF:
+    #     return False
 
     return calcular_digitos(numeros[:9]) == numeros[9:]
 
