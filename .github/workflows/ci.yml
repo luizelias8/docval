@@ -86,5 +86,10 @@ jobs:
       # Roda os testes. Se algum falhar, o pytest termina com código de saída
       # diferente de 0, o que faz este passo (e o job) falhar.
       # -v (verbose) lista cada teste no log, facilitando achar o que quebrou.
-      - name: Rodar testes
-        run: uv run pytest -v
+      #
+      # --cov ativa a medição de cobertura (plugin pytest-cov). As regras ficam
+      # no pyproject.toml, em [tool.coverage.*]: o que medir, e o mínimo exigido
+      # (fail_under). Se a cobertura ficar abaixo do mínimo, o passo também
+      # falha, MESMO que todos os testes tenham passado.
+      - name: Rodar testes com cobertura
+        run: uv run pytest -v --cov
