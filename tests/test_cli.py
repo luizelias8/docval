@@ -34,6 +34,14 @@ def test_gerar_varios_formatados(capsys):
     assert len(linhas) == 5
     assert all(validar(c) and '-' in c for c in linhas)
 
+@pytest.mark.parametrize('quantidade', ['0', '-3'])
+def test_gerar_quantidade_invalida_retorna_erro(quantidade, capsys):
+    codigo = main(['gerar', '-n', quantidade])
+    saida = capsys.readouterr()
+    assert codigo == 2
+    assert saida.out == ''  # nenhum CPF gerado
+    assert 'a quantidade deve ser maior que zero' in saida.err
+
 def test_sem_subcomando_mostra_erro():
     with pytest.raises(SystemExit) as erro:
         main([])
