@@ -1,0 +1,90 @@
+# =============================================================================
+# CI - Integração Contínua
+#
+# Objetivo: a cada mudança enviada ao GitHub, rodar os testes automaticamente
+# em uma máquina limpa, para garantir que o código continua funcionando.
+#
+# Onde fica: todo arquivo .yml dentro de .github/workflows/ é um "workflow".
+# O GitHub lê essa pasta sozinho, não precisa registrar em lugar nenhum.
+# =============================================================================
+
+# Nome que aparece na aba "Actions" do repositório.
+name: CI
+
+# -----------------------------------------------------------------------------
+# GATILHOS: quando este workflow deve rodar?
+# -----------------------------------------------------------------------------
+on:
+  # Quando alguém faz push na branch main (ex.: depois de um merge).
+  push:
+    branches: [main]
+
+  # Quando um pull request é aberto ou recebe novos commits.
+  # É aqui que o CI protege a main: o PR só pode ser mergeado se passar.
+  pull_request:
+
+# -----------------------------------------------------------------------------
+# JOBS: os blocos de trabalho.
+# Cada job roda em uma máquina virtual NOVA e VAZIA (chamada "runner"),
+# que é destruída ao final. Nada sobra de uma execução para outra.
+# -----------------------------------------------------------------------------
+jobs:
+  # "test" é o identificador interno do job (você escolhe o nome).
+  test:
+    # Nome exibido no GitHub. As expressões ${{ ... }} são substituídas pelos
+    # valores da matrix, gerando nomes como "Testes (ubuntu-latest, Python 3.12)".
+    # ATENÇÃO: esses nomes são os que você escolhe como "checks obrigatórios"
+    # no ruleset. Se mudar o nome aqui, precisa atualizar o ruleset também.
+    name: Testes (${{ matrix.os }}, Python ${{ matrix.python-version }})
+
+    # MATRIX: roda o mesmo job várias vezes, uma para cada combinação.
+    # 2 sistemas x 2 versões do Python = 4 jobs rodando em paralelo.
+    strategy:
+      # Por padrão, se uma combinação falha, o GitHub cancela as outras.
+      # Com false, todas vão até o fim e você vê exatamente onde quebrou
+      # (ex.: "só falha no Windows").
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # Versões entre aspas! Sem aspas o YAML lê como número,
+        # e 3.10 viraria 3.1.
+        python-version: ["3.12", "3.13"]
+
+    # Em qual sistema a máquina virtual roda (vem da matrix).
+    runs-on: ${{ matrix.os }}
+
+    # -------------------------------------------------------------------------
+    # STEPS: os passos executados em ordem dentro da máquina.
+    # Se qualquer passo falhar, os seguintes não rodam e o job fica vermelho.
+    #
+    # Dois tipos de passo:
+    #   uses: chama uma "action", código pronto publicado em outro repositório
+    #         (o @v4 fixa a versão, para nada mudar sem você saber).
+    #   run:  executa um comando no terminal da máquina, como você faria
+    #         no seu próprio terminal.
+    # -------------------------------------------------------------------------
+    steps:
+      # A máquina começa vazia: primeiro é preciso baixar o código do
+      # repositório (um "git clone" no commit que disparou o workflow).
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      # Instala o uv e, com ele, a versão do Python indicada pela matrix.
+      # Essa versão tem prioridade sobre o arquivo .python-version.
+      - name: Instalar uv e Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Cria o .venv e instala as dependências (incluindo o pytest).
+      # --locked: falha se o uv.lock estiver desatualizado em relação ao
+      # pyproject.toml. Garante que o CI usa exatamente as mesmas versões
+      # de pacotes que você usa na sua máquina.
+      - name: Instalar dependências
+        run: uv sync --locked
+
+      # Roda os testes. Se algum falhar, o pytest termina com código de saída
+      # diferente de 0, o que faz este passo (e o job) falhar.
+      # -v (verbose) lista cada teste no log, facilitando achar o que quebrou.
+      - name: Rodar testes
+        run: uv run pytest -v
