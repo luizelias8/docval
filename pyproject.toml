@@ -1,7 +1,7 @@
 [project]
 name = "docval"
 version = "0.1.0"
-description = "Validador de CPF via linha de comando"
+description = "Validador de CPF e CNPJ via linha de comando"
 readme = "README.md"
 authors = [
     { name = "luizelias8", email = "luizelias8@gmail.com" }
